@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Environment (keep .env.example trackable)
+.env
+.env.local
+
+# Logs
+*.log
+logs/
+
+# Coverage
+coverage/
+.nyc_output/
+
+# Local agent / task records (not part of the shipped project)
+.opencode/
+tasks/
+AGENT-INSTRUCTIONS.md
+PROJECT-STATUS.md
+
+# OS
+.DS_Store
+Thumbs.db

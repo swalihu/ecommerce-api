@@ -3,6 +3,7 @@ import cors from "cors";
 import helmet from "helmet";
 import { loadEnv, type EnvConfig } from "./config/env";
 import { logger } from "./config/logger";
+import { notFound, errorHandler } from "./middleware/errorHandler";
 
 /**
  * Create the Express application.
@@ -27,6 +28,9 @@ export function createApp(opts: { env?: EnvConfig } = {}): Application {
   app.get("/health", (_req, res) => {
     res.json({ status: "ok", service: "ecommerce-api", env: env.NODE_ENV });
   });
+
+  app.use(notFound);
+  app.use(errorHandler);
 
   return app;
 }

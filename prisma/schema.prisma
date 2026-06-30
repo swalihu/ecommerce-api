@@ -49,6 +49,7 @@ model Product {
   createdAt DateTime @default(now()) @db.Timestamptz @map("created_at")
   updatedAt DateTime @updatedAt @db.Timestamptz @map("updated_at")
 
+  @@index([categoryId])
   @@map("products")
 }
 
@@ -78,6 +79,8 @@ model Order {
   createdAt DateTime @default(now()) @db.Timestamptz @map("created_at")
   updatedAt DateTime @updatedAt @db.Timestamptz @map("updated_at")
 
+  @@index([userId])
+  @@index([status])
   @@map("orders")
 }
 
@@ -93,5 +96,7 @@ model OrderItem {
 
   createdAt DateTime @default(now()) @db.Timestamptz @map("created_at")
 
+  @@index([orderId])
+  @@index([productId])
   @@map("order_items")
 }

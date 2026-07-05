@@ -1,16 +1,16 @@
 import { JwtService, TokenClaims } from "../../src/auth/jwt";
-import type { EnvConfig } from "../../src/config/env";
+import { resetEnvForTesting } from "../../src/config/env";
 
 describe("JWT token service", () => {
-  const env = {
-    PORT: 3000,
-    DATABASE_URL: "postgresql://user:pass@localhost:5432/ecommerce_api",
-    JWT_SECRET: "test-secret-do-not-use-in-production",
-    JWT_EXPIRES_IN: "1h",
-    NODE_ENV: "test",
-  } as EnvConfig;
+  const service = new JwtService();
 
-  const service = new JwtService(env);
+  beforeEach(() => {
+    resetEnvForTesting();
+    process.env.DATABASE_URL = "postgresql://user:pass@localhost:5432/ecommerce_api";
+    process.env.JWT_SECRET = "test-secret-do-not-use-in-production";
+    process.env.JWT_EXPIRES_IN = "1h";
+    process.env.NODE_ENV = "test";
+  });
 
   it("signs and verifies a token with sub and role claims", () => {
     const claims: TokenClaims = { sub: "user-123", role: "customer" };
@@ -30,11 +30,13 @@ describe("JWT token service", () => {
   });
 
   it("rejects a token signed with a different secret", () => {
-    const other = new JwtService({
-      ...env,
-      JWT_SECRET: "different-secret",
-    });
+    const originalSecret = process.env.JWT_SECRET;
+    process.env.JWT_SECRET = "different-secret";
+    resetEnvForTesting();
+    const other = new JwtService();
     const token = other.sign({ sub: "user-123", role: "customer" });
+    process.env.JWT_SECRET = originalSecret;
+    resetEnvForTesting();
     expect(() => service.verify(token)).toThrow("Invalid or expired token");
   });
 

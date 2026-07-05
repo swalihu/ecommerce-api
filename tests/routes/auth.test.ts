@@ -1,0 +1,125 @@
+import { resetEnvForTesting } from "../../src/config/env";
+import { createApp } from "../../src/app";
+import request from "supertest";
+import jwt from "jsonwebtoken";
+import { userRepository } from "../../src/repositories/userRepository";
+
+jest.mock("../../src/repositories/userRepository", () => ({
+  userRepository: {
+    findByEmail: jest.fn(),
+    create: jest.fn(),
+  },
+}));
+
+const mockUserRepository = userRepository as jest.Mocked<typeof userRepository>;
+
+describe("POST /auth/register", () => {
+  beforeEach(() => {
+    resetEnvForTesting();
+    process.env.DATABASE_URL = "postgresql://user:pass@localhost:5432/ecommerce_api";
+    process.env.JWT_SECRET = "test-secret-do-not-use-in-production";
+    process.env.JWT_EXPIRES_IN = "1h";
+    jest.clearAllMocks();
+
+    mockUserRepository.findByEmail.mockResolvedValue(null);
+    mockUserRepository.create.mockResolvedValue({
+      id: "user-123",
+      email: "alice@example.com",
+      name: "Alice",
+      role: "customer",
+      passwordHash: "hashed",
+    } as never);
+  });
+
+  const decodeToken = (token: string) =>
+    jwt.decode(token) as { sub?: string; role?: string } | null;
+
+  it("registers a new customer, hashes the password, and issues a token", async () => {
+    const app = createApp();
+    const res = await request(app)
+      .post("/auth/register")
+      .send({ email: "alice@example.com", password: "secret1234", name: "Alice" });
+
+    expect(res.status).toBe(201);
+    expect(res.body.status).toBe("success");
+    expect(res.body.statusCode).toBe(201);
+    expect(res.body.data.user).toEqual({
+      id: "user-123",
+      email: "alice@example.com",
+      name: "Alice",
+      role: "customer",
+    });
+    expect(typeof res.body.data.accessToken).toBe("string");
+    expect(res.body.data.accessToken.length).toBeGreaterThan(0);
+
+    const decoded = decodeToken(res.body.data.accessToken);
+    expect(decoded?.sub).toBe("user-123");
+    expect(decoded?.role).toBe("customer");
+
+    expect(mockUserRepository.findByEmail).toHaveBeenCalledWith("alice@example.com");
+    expect(mockUserRepository.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        email: "alice@example.com",
+        name: "Alice",
+        role: "customer",
+      }),
+    );
+    expect(mockUserRepository.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        passwordHash: expect.stringMatching(/^\$2[ab]\$/),
+      }),
+    );
+  });
+
+  it("rejects duplicate email with 409", async () => {
+    mockUserRepository.findByEmail.mockResolvedValue({
+      id: "user-123",
+      email: "alice@example.com",
+    } as never);
+
+    const app = createApp();
+    const res = await request(app)
+      .post("/auth/register")
+      .send({ email: "alice@example.com", password: "secret1234" });
+
+    expect(res.status).toBe(409);
+    expect(res.body.status).toBe("error");
+    expect(res.body.statusCode).toBe(409);
+    expect(mockUserRepository.create).not.toHaveBeenCalled();
+  });
+
+  it("returns 400 for invalid input", async () => {
+    const app = createApp();
+    const res = await request(app)
+      .post("/auth/register")
+      .send({ email: "not-email", password: "short" });
+
+    expect(res.status).toBe(400);
+    expect(res.body.status).toBe("error");
+    expect(res.body.statusCode).toBe(400);
+    expect(res.body.errors).toBeDefined();
+    expect(mockUserRepository.create).not.toHaveBeenCalled();
+  });
+
+  it("rejects passwords shorter than 8 characters", async () => {
+    const app = createApp();
+    const res = await request(app)
+      .post("/auth/register")
+      .send({ email: "alice@example.com", password: "short" });
+
+    expect(res.status).toBe(400);
+    const field = res.body.errors.map((e: { field: string }) => e.field);
+    expect(field).toContain("password");
+  });
+
+  it("does not return the password hash in the response", async () => {
+    const app = createApp();
+    const res = await request(app)
+      .post("/auth/register")
+      .send({ email: "alice@example.com", password: "secret1234" });
+
+    const body = JSON.stringify(res.body);
+    expect(body).not.toContain("secret1234");
+    expect(body).not.toContain("hashed");
+  });
+});

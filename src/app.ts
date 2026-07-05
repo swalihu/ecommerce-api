@@ -4,6 +4,7 @@ import helmet from "helmet";
 import { loadEnv, type EnvConfig } from "./config/env";
 import { logger } from "./config/logger";
 import { notFound, errorHandler } from "./middleware/errorHandler";
+import authRoutes from "./routes/authRoutes";
 
 /**
  * Create the Express application.
@@ -28,6 +29,8 @@ export function createApp(opts: { env?: EnvConfig } = {}): Application {
   app.get("/health", (_req, res) => {
     res.json({ status: "ok", service: "ecommerce-api", env: env.NODE_ENV });
   });
+
+  app.use("/auth", authRoutes);
 
   app.use(notFound);
   app.use(errorHandler);

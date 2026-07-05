@@ -21,12 +21,16 @@ export interface TokenPair {
  * tokens in MVP.
  */
 export class JwtService {
-  private readonly secret: string;
-  private readonly expiresIn: string;
+  private get env(): EnvConfig {
+    return loadEnv();
+  }
 
-  constructor(env: EnvConfig = loadEnv()) {
-    this.secret = env.JWT_SECRET;
-    this.expiresIn = env.JWT_EXPIRES_IN;
+  get secret(): string {
+    return this.env.JWT_SECRET;
+  }
+
+  get expiresIn(): string {
+    return this.env.JWT_EXPIRES_IN;
   }
 
   /**

@@ -1,27 +1,8 @@
 import { Request, Response, NextFunction } from "express";
 import { logger } from "../config/logger";
+import { AppError } from "../errors";
 
-/**
- * Operational error carried through the middleware stack with an HTTP status
- * code. Use this for expected failures (validation, not found, conflict) so
- * the error handler can map them to a documented status code.
- */
-export class AppError extends Error {
-  public readonly statusCode: number;
-  public readonly isOperational: boolean;
-
-  constructor(message: string, statusCode: number) {
-    super(message);
-    this.statusCode = statusCode;
-    this.isOperational = true;
-    Error.captureStackTrace(this, this.constructor);
-  }
-}
-
-/**
- * Wraps an async route handler so rejected promises are forwarded to Express
- * error middleware instead of crashing the process.
- */
+export { AppError };
 export function asyncHandler(
   fn: (req: Request, res: Response, next: NextFunction) => Promise<void>
 ) {

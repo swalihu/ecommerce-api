@@ -1,7 +1,7 @@
 import { userRepository } from "../repositories/userRepository";
-import { hashPassword } from "../utils/password";
+import { hashPassword, verifyPassword } from "../utils/password";
 import { JwtService } from "./jwt";
-import { AlreadyExistsError, NotFoundError } from "../errors";
+import { AppError, AlreadyExistsError } from "../errors";
 
 export interface RegisteredUser {
   id: string;
@@ -36,6 +36,34 @@ export class AuthService {
       name: data.name,
       role: "customer",
     });
+
+    const accessToken = this.jwt.sign({ sub: user.id, role: user.role });
+
+    return {
+      user: {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        role: user.role,
+      },
+      accessToken,
+      expiresIn: this.jwtExpiresInSeconds(),
+    };
+  }
+
+  async login(data: {
+    email: string;
+    password: string;
+  }): Promise<RegisterResult> {
+    const user = await userRepository.findByEmail(data.email);
+    if (!user) {
+      throw new AppError("Invalid credentials", 401);
+    }
+
+    const valid = await verifyPassword(data.password, user.passwordHash);
+    if (!valid) {
+      throw new AppError("Invalid credentials", 401);
+    }
 
     const accessToken = this.jwt.sign({ sub: user.id, role: user.role });
 

@@ -75,3 +75,5 @@ export class JwtService {
     return { sub: payload.sub ?? "", role: payload.role ?? "" };
   }
 }
+
+export const jwtService = new JwtService();

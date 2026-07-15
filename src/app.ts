@@ -5,6 +5,7 @@ import { loadEnv, type EnvConfig } from "./config/env";
 import { logger } from "./config/logger";
 import { notFound, errorHandler } from "./middleware/errorHandler";
 import authRoutes from "./routes/authRoutes";
+import productRoutes from "./routes/productRoutes";
 import { apiLimiter, authLimiter } from "./middleware/rateLimit";
 
 /**
@@ -34,6 +35,7 @@ export function createApp(opts: { env?: EnvConfig } = {}): Application {
   });
 
   app.use("/auth", authLimiter, authRoutes);
+  app.use("/products", apiLimiter, productRoutes);
 
   app.use(notFound);
   app.use(errorHandler);

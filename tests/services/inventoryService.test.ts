@@ -18,6 +18,7 @@ describe("InventoryService", () => {
   const products = {
     findById: jest.fn(),
     update: jest.fn(),
+    $queryRawUnsafe: jest.fn(),
   };
 
   const repo: any = { product: products };
@@ -25,6 +26,7 @@ describe("InventoryService", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    products.$queryRawUnsafe.mockResolvedValue([]);
   });
 
   describe("adjustStock", () => {
@@ -33,6 +35,7 @@ describe("InventoryService", () => {
       const updated = makeProduct({ stockQuantity: 7 });
       products.findById.mockResolvedValue(existing);
       products.update.mockResolvedValue(updated);
+      products.$queryRawUnsafe.mockResolvedValue([{ stock_quantity: 7 }]);
 
       const result = await service.adjustStock("prod-1", -3);
 
@@ -47,6 +50,7 @@ describe("InventoryService", () => {
       const updated = makeProduct({ stockQuantity: 15 });
       products.findById.mockResolvedValue(existing);
       products.update.mockResolvedValue(updated);
+      products.$queryRawUnsafe.mockResolvedValue([{ stock_quantity: 15 }]);
 
       const result = await service.adjustStock("prod-1", 5);
 
@@ -81,6 +85,7 @@ describe("InventoryService", () => {
       const updated = makeProduct({ stockQuantity: 0 });
       products.findById.mockResolvedValue(existing);
       products.update.mockResolvedValue(updated);
+      products.$queryRawUnsafe.mockResolvedValue([{ stock_quantity: 0 }]);
 
       const result = await service.adjustStock("prod-1", -3);
 

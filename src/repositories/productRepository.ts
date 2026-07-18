@@ -26,6 +26,17 @@ export type ProductUpdateInput = {
 export class ProductRepository {
   constructor(private readonly client: PrismaClient = prisma) {}
 
+  /**
+   * Passthrough to Prisma's raw query API, used for atomic conditional updates
+   * (for example, stock deduction that must not oversell).
+   */
+  async $queryRawUnsafe<T = any>(
+    query: string,
+    ...values: unknown[]
+  ): Promise<T> {
+    return this.client.$queryRawUnsafe(query, ...values);
+  }
+
   async list(
     filter: ProductFilter & { page?: number; pageSize?: number },
   ): Promise<ProductListResult> {

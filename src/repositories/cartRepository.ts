@@ -1,4 +1,4 @@
-import { PrismaClient, CartItem } from "@prisma/client";
+import { PrismaClient, CartItem, Product } from "@prisma/client";
 import { prisma } from "../lib/prisma";
 import { NotFoundError } from "../errors";
 import { isUniqueConstraint } from "./helpers";
@@ -10,7 +10,7 @@ export class CartRepository {
     return { userId, productId };
   }
 
-  async list(userId: string): Promise<CartItem[]> {
+  async list(userId: string): Promise<(CartItem & { product: Product })[]> {
     return this.client.cartItem.findMany({
       where: { userId },
       include: { product: true },

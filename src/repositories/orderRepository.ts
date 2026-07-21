@@ -1,4 +1,4 @@
-import { PrismaClient, Order } from "@prisma/client";
+import { PrismaClient, Order, OrderItem, Prisma } from "@prisma/client";
 import { prisma } from "../lib/prisma";
 import { NotFoundError } from "../errors";
 import { normalizePagination } from "./helpers";
@@ -56,6 +56,90 @@ export class OrderRepository {
         },
         include: { items: true },
       });
+    });
+  }
+
+  /**
+   * Place an order from the caller's cart in a single atomic transaction.
+   *
+   * The transaction:
+   * 1. Atomically deducts stock for each cart item (conditional update so the
+   *    stock can never go negative, preventing oversell under concurrency).
+   * 2. Creates the order and order items with server-side computed totals.
+   * 3. Clears the caller's cart.
+   *
+   * Items are processed in a consistent product-id order to avoid deadlocks.
+   * If any item lacks sufficient stock, the whole transaction rolls back.
+   */
+  async placeOrder(userId: string): Promise<Order & { items: OrderItem[] }> {
+    // Snapshot the cart with product details before entering the transaction.
+    const cartItems = await this.client.cartItem.findMany({
+      where: { userId },
+      include: { product: true },
+    });
+
+    if (cartItems.length === 0) {
+      throw new Error("Cannot place an order with an empty cart");
+    }
+
+    // Consistent lock ordering prevents deadlocks under concurrency.
+    const sortedItems = [...cartItems].sort((a, b) =>
+      a.productId.localeCompare(b.productId),
+    );
+
+    return this.client.$transaction(async (tx) => {
+      // Atomically deduct stock; insufficient stock fails the whole transaction.
+      for (const item of sortedItems) {
+        try {
+          await tx.product.update({
+            where: {
+              id: item.productId,
+              stockQuantity: { gte: item.quantity },
+            },
+            data: { stockQuantity: { decrement: item.quantity } },
+          });
+        } catch (error) {
+          if (
+            error instanceof Object &&
+            (error as Prisma.PrismaClientKnownRequestError).code === "P2025"
+          ) {
+            throw new Error(
+              `Insufficient stock for product "${item.product.sku}": requested ${item.quantity} units, available ${item.product.stockQuantity}`,
+            );
+          }
+          throw error;
+        }
+      }
+
+      // Calculate the total server-side; never trust client-submitted totals.
+      const total = sortedItems.reduce(
+        (sum, item) => sum + Number(item.product.price) * item.quantity,
+        0,
+      );
+
+      const order = await tx.order.create({
+        data: {
+          id: crypto.randomUUID(),
+          userId,
+          total,
+          status: "pending",
+          items: {
+            create: sortedItems.map((item) => ({
+              id: crypto.randomUUID(),
+              productId: item.productId,
+              quantity: item.quantity,
+              unitPrice: Number(item.product.price),
+              lineTotal: Number(item.product.price) * item.quantity,
+            })),
+          },
+        },
+        include: { items: true },
+      });
+
+      // Clear the cart now that the order is placed.
+      await tx.cartItem.deleteMany({ where: { userId } });
+
+      return order as Order & { items: OrderItem[] };
     });
   }
 

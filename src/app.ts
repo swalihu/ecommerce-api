@@ -8,6 +8,7 @@ import authRoutes from "./routes/authRoutes";
 import productRoutes from "./routes/productRoutes";
 import categoryRoutes from "./routes/categoryRoutes";
 import cartRoutes from "./routes/cartRoutes";
+import orderRoutes from "./routes/orderRoutes";
 import { apiLimiter, authLimiter } from "./middleware/rateLimit";
 
 /**
@@ -40,6 +41,7 @@ export function createApp(opts: { env?: EnvConfig } = {}): Application {
   app.use("/products", apiLimiter, productRoutes);
   app.use("/categories", apiLimiter, categoryRoutes);
   app.use("/cart", apiLimiter, cartRoutes);
+  app.use("/orders", apiLimiter, orderRoutes);
 
   app.use(notFound);
   app.use(errorHandler);

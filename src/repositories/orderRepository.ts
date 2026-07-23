@@ -154,6 +154,13 @@ export class OrderRepository {
     return order;
   }
 
+  async findByIdAny(id: string): Promise<Order | null> {
+    return this.client.order.findUnique({
+      where: { id },
+      include: { items: true },
+    });
+  }
+
   async findByUser(
     userId: string,
     { page, pageSize }: { page?: number; pageSize?: number } = {},

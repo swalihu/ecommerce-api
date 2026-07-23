@@ -1,6 +1,7 @@
 import { OrderItem } from "@prisma/client";
 import {
   type OrderRepository,
+  type OrderListResult,
 } from "../repositories/orderRepository";
 
 export interface PlacedOrder {
@@ -15,6 +16,15 @@ export interface PlacedOrder {
     unitPrice: number;
     lineTotal: number;
   }>;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface OrderSummary {
+  id: string;
+  status: string;
+  total: number;
+  itemCount: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -52,5 +62,30 @@ export class OrderService {
       createdAt: order.createdAt,
       updatedAt: order.updatedAt,
     };
+  }
+
+  /**
+   * List the caller's orders, paginated. Customers see only their own orders.
+   */
+  async listOrders(
+    userId: string,
+    { page, pageSize }: { page?: number; pageSize?: number },
+  ): Promise<OrderListResult> {
+    return this.orderRepository.findByUser(userId, { page, pageSize });
+  }
+
+  /**
+   * Get a single order owned by the caller. Returns null if not found or not
+   * owned by the caller.
+   */
+  async getOrder(id: string, userId: string) {
+    return this.orderRepository.findById(id, userId);
+  }
+
+  /**
+   * Get a single order by id, regardless of owner (admin use).
+   */
+  async getOrderAny(id: string) {
+    return this.orderRepository.findByIdAny(id);
   }
 }

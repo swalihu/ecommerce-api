@@ -88,4 +88,14 @@ export class OrderService {
   async getOrderAny(id: string) {
     return this.orderRepository.findByIdAny(id);
   }
+
+  /**
+   * Update an order's status (admin only).
+   *
+   * Only valid transitions are allowed: pending → paid/shipped/cancelled,
+   * paid → shipped. Invalid transitions are rejected.
+   */
+  async updateOrderStatus(id: string, status: string) {
+    return this.orderRepository.updateStatus(id, status as any);
+  }
 }

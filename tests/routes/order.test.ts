@@ -10,6 +10,7 @@ jest.mock("../../src/repositories/orderRepository", () => ({
     findByUser: jest.fn(),
     findById: jest.fn(),
     findByIdAny: jest.fn(),
+    updateStatus: jest.fn(),
   },
 }));
 
@@ -131,5 +132,91 @@ describe("GET /orders/:id", () => {
     expect(res.status).toBe(200);
     expect(mockOrderRepository.findByIdAny).toHaveBeenCalledWith(orderId);
     expect(res.body.data.id).toBe(orderId);
+  });
+});
+
+describe("PATCH /orders/:id/status", () => {
+  beforeEach(() => {
+    resetEnvForTesting();
+    process.env.DATABASE_URL = "postgresql://user:pass@localhost:5432/ecommerce_api";
+    process.env.JWT_SECRET = "test-secret-do-not-use-in-production";
+    process.env.JWT_EXPIRES_IN = "1h";
+    jest.clearAllMocks();
+  });
+
+  it("requires authentication", async () => {
+    const app = createApp();
+    const res = await request(app)
+      .patch(`/orders/${orderId}/status`)
+      .send({ status: "paid" });
+
+    expect(res.status).toBe(401);
+  });
+
+  it("requires admin role", async () => {
+    const app = createApp();
+    const token = makeToken("user-1", "customer");
+    const res = await request(app)
+      .patch(`/orders/${orderId}/status`)
+      .set("Authorization", `Bearer ${token}`)
+      .send({ status: "paid" });
+
+    expect(res.status).toBe(403);
+  });
+
+  it("updates order status as admin", async () => {
+    const app = createApp();
+    const token = makeToken("admin-1", "admin");
+    const updated = {
+      id: orderId,
+      userId: "user-1",
+      status: "paid",
+      total: 20,
+      items: [],
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    mockOrderRepository.updateStatus.mockResolvedValue(updated as any);
+
+    const res = await request(app)
+      .patch(`/orders/${orderId}/status`)
+      .set("Authorization", `Bearer ${token}`)
+      .send({ status: "paid" });
+
+    expect(res.status).toBe(200);
+    expect(mockOrderRepository.updateStatus).toHaveBeenCalledWith(
+      orderId,
+      "paid",
+    );
+    expect(res.body.data.status).toBe("paid");
+  });
+
+  it("rejects invalid status transitions", async () => {
+    const app = createApp();
+    const token = makeToken("admin-1", "admin");
+    mockOrderRepository.updateStatus.mockRejectedValue(
+      new Error('Invalid status transition from "shipped" to "pending"'),
+    );
+
+    const res = await request(app)
+      .patch(`/orders/${orderId}/status`)
+      .set("Authorization", `Bearer ${token}`)
+      .send({ status: "pending" });
+
+    expect(res.status).toBe(500);
+    expect(res.body.message).toBe(
+      'Invalid status transition from "shipped" to "pending"',
+    );
+  });
+
+  it("rejects invalid status value with 400", async () => {
+    const app = createApp();
+    const token = makeToken("admin-1", "admin");
+    const res = await request(app)
+      .patch(`/orders/${orderId}/status`)
+      .set("Authorization", `Bearer ${token}`)
+      .send({ status: "invalid_status" });
+
+    expect(res.status).toBe(400);
   });
 });

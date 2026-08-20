@@ -1,7 +1,7 @@
-import { PrismaClient, Prisma, Product } from "@prisma/client";
-import { prisma } from "../lib/prisma";
-import { AlreadyExistsError, NotFoundError } from "../errors";
-import { isUniqueConstraint, normalizePagination } from "./helpers";
+import type { PrismaClient, Prisma, Product } from '@prisma/client';
+import { prisma } from '../lib/prisma';
+import { AlreadyExistsError, NotFoundError } from '../errors';
+import { isUniqueConstraint, normalizePagination } from './helpers';
 
 export interface ProductFilter {
   categoryId?: string;
@@ -30,15 +30,12 @@ export class ProductRepository {
    * Passthrough to Prisma's raw query API, used for atomic conditional updates
    * (for example, stock deduction that must not oversell).
    */
-  async $queryRawUnsafe<T = any>(
-    query: string,
-    ...values: unknown[]
-  ): Promise<T> {
+  async $queryRawUnsafe<T = any>(query: string, ...values: unknown[]): Promise<T> {
     return this.client.$queryRawUnsafe(query, ...values);
   }
 
   async list(
-    filter: ProductFilter & { page?: number; pageSize?: number },
+    filter: ProductFilter & { page?: number; pageSize?: number }
   ): Promise<ProductListResult> {
     const { page, pageSize, skip } = normalizePagination(filter);
     const where: Prisma.ProductWhereInput = {};
@@ -51,7 +48,7 @@ export class ProductRepository {
         where,
         skip,
         take: pageSize,
-        orderBy: { createdAt: "desc" },
+        orderBy: { createdAt: 'desc' },
       }),
       this.client.product.count({ where }),
     ]);
@@ -82,7 +79,7 @@ export class ProductRepository {
       });
     } catch (error) {
       if (isUniqueConstraint(error)) {
-        throw new AlreadyExistsError("Product", "sku", data.sku);
+        throw new AlreadyExistsError('Product', 'sku', data.sku);
       }
       throw error;
     }
@@ -99,13 +96,13 @@ export class ProductRepository {
   async update(id: string, data: ProductUpdateInput): Promise<Product> {
     const existing = await this.client.product.findUnique({ where: { id } });
     if (!existing) {
-      throw new NotFoundError("Product", id);
+      throw new NotFoundError('Product', id);
     }
     try {
       return await this.client.product.update({ where: { id }, data });
     } catch (error) {
       if (isUniqueConstraint(error) && data.sku) {
-        throw new AlreadyExistsError("Product", "sku", data.sku);
+        throw new AlreadyExistsError('Product', 'sku', data.sku);
       }
       throw error;
     }
@@ -114,7 +111,7 @@ export class ProductRepository {
   async delete(id: string): Promise<Product> {
     const existing = await this.client.product.findUnique({ where: { id } });
     if (!existing) {
-      throw new NotFoundError("Product", id);
+      throw new NotFoundError('Product', id);
     }
     return this.client.product.delete({ where: { id } });
   }

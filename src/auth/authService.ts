@@ -1,7 +1,7 @@
-import { userRepository } from "../repositories/userRepository";
-import { hashPassword, verifyPassword } from "../utils/password";
-import { JwtService } from "./jwt";
-import { AppError, AlreadyExistsError } from "../errors";
+import { userRepository } from '../repositories/userRepository';
+import { hashPassword, verifyPassword } from '../utils/password';
+import { JwtService } from './jwt';
+import { AppError, AlreadyExistsError } from '../errors';
 
 export interface RegisteredUser {
   id: string;
@@ -26,7 +26,7 @@ export class AuthService {
   }): Promise<RegisterResult> {
     const existing = await userRepository.findByEmail(data.email);
     if (existing) {
-      throw new AlreadyExistsError("User", "email", data.email);
+      throw new AlreadyExistsError('User', 'email', data.email);
     }
 
     const passwordHash = await hashPassword(data.password);
@@ -34,7 +34,7 @@ export class AuthService {
       email: data.email,
       passwordHash,
       name: data.name,
-      role: "customer",
+      role: 'customer',
     });
 
     const accessToken = this.jwt.sign({ sub: user.id, role: user.role });
@@ -51,18 +51,15 @@ export class AuthService {
     };
   }
 
-  async login(data: {
-    email: string;
-    password: string;
-  }): Promise<RegisterResult> {
+  async login(data: { email: string; password: string }): Promise<RegisterResult> {
     const user = await userRepository.findByEmail(data.email);
     if (!user) {
-      throw new AppError("Invalid credentials", 401);
+      throw new AppError('Invalid credentials', 401);
     }
 
     const valid = await verifyPassword(data.password, user.passwordHash);
     if (!valid) {
-      throw new AppError("Invalid credentials", 401);
+      throw new AppError('Invalid credentials', 401);
     }
 
     const accessToken = this.jwt.sign({ sub: user.id, role: user.role });
@@ -88,13 +85,13 @@ export class AuthService {
     const value = Number(match[1]);
     const unit = match[2];
     switch (unit) {
-      case "s":
+      case 's':
         return value;
-      case "m":
+      case 'm':
         return value * 60;
-      case "h":
+      case 'h':
         return value * 60 * 60;
-      case "d":
+      case 'd':
         return value * 24 * 60 * 60;
     }
     return 7 * 24 * 60 * 60;

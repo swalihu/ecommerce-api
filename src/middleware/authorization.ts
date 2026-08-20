@@ -1,6 +1,6 @@
-import { Request, Response, NextFunction } from "express";
-import { AuthenticatedRequest } from "./auth";
-import { AppError } from "../errors";
+import type { Response, NextFunction } from 'express';
+import type { AuthenticatedRequest } from './auth';
+import { AppError } from '../errors';
 
 /**
  * Role-based authorization middleware.
@@ -12,10 +12,10 @@ import { AppError } from "../errors";
 export function authorize(...roles: string[]) {
   return (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     if (!req.user) {
-      return next(new AppError("Authentication required", 401));
+      return next(new AppError('Authentication required', 401));
     }
     if (!roles.includes(req.user.role)) {
-      return next(new AppError("Insufficient permissions", 403));
+      return next(new AppError('Insufficient permissions', 403));
     }
     next();
   };

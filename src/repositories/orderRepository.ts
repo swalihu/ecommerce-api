@@ -1,13 +1,13 @@
-import { PrismaClient, Order, OrderItem, Prisma } from "@prisma/client";
-import { prisma } from "../lib/prisma";
-import { NotFoundError } from "../errors";
-import { normalizePagination } from "./helpers";
+import type { PrismaClient, Order, OrderItem, Prisma } from '@prisma/client';
+import { prisma } from '../lib/prisma';
+import { NotFoundError } from '../errors';
+import { normalizePagination } from './helpers';
 
-export type OrderStatus = "pending" | "paid" | "shipped" | "cancelled";
+export type OrderStatus = 'pending' | 'paid' | 'shipped' | 'cancelled';
 
 const VALID_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
-  pending: ["paid", "cancelled"],
-  paid: ["shipped"],
+  pending: ['paid', 'cancelled'],
+  paid: ['shipped'],
   shipped: [],
   cancelled: [],
 };
@@ -33,17 +33,14 @@ export class OrderRepository {
   constructor(private readonly client: PrismaClient = prisma) {}
 
   async create(data: { userId: string; items: OrderItemInput[] }): Promise<Order> {
-    const total = data.items.reduce(
-      (sum, item) => sum + item.quantity * item.unitPrice,
-      0,
-    );
+    const total = data.items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
     return this.client.$transaction(async (tx) => {
       return tx.order.create({
         data: {
           id: crypto.randomUUID(),
           userId: data.userId,
           total,
-          status: "pending",
+          status: 'pending',
           items: {
             create: data.items.map((item) => ({
               id: crypto.randomUUID(),
@@ -79,13 +76,11 @@ export class OrderRepository {
     });
 
     if (cartItems.length === 0) {
-      throw new Error("Cannot place an order with an empty cart");
+      throw new Error('Cannot place an order with an empty cart');
     }
 
     // Consistent lock ordering prevents deadlocks under concurrency.
-    const sortedItems = [...cartItems].sort((a, b) =>
-      a.productId.localeCompare(b.productId),
-    );
+    const sortedItems = [...cartItems].sort((a, b) => a.productId.localeCompare(b.productId));
 
     return this.client.$transaction(async (tx) => {
       // Atomically deduct stock; insufficient stock fails the whole transaction.
@@ -101,10 +96,10 @@ export class OrderRepository {
         } catch (error) {
           if (
             error instanceof Object &&
-            (error as Prisma.PrismaClientKnownRequestError).code === "P2025"
+            (error as Prisma.PrismaClientKnownRequestError).code === 'P2025'
           ) {
             throw new Error(
-              `Insufficient stock for product "${item.product.sku}": requested ${item.quantity} units, available ${item.product.stockQuantity}`,
+              `Insufficient stock for product "${item.product.sku}": requested ${item.quantity} units, available ${item.product.stockQuantity}`
             );
           }
           throw error;
@@ -114,7 +109,7 @@ export class OrderRepository {
       // Calculate the total server-side; never trust client-submitted totals.
       const total = sortedItems.reduce(
         (sum, item) => sum + Number(item.product.price) * item.quantity,
-        0,
+        0
       );
 
       const order = await tx.order.create({
@@ -122,7 +117,7 @@ export class OrderRepository {
           id: crypto.randomUUID(),
           userId,
           total,
-          status: "pending",
+          status: 'pending',
           items: {
             create: sortedItems.map((item) => ({
               id: crypto.randomUUID(),
@@ -163,9 +158,13 @@ export class OrderRepository {
 
   async findByUser(
     userId: string,
-    { page, pageSize }: { page?: number; pageSize?: number } = {},
+    { page, pageSize }: { page?: number; pageSize?: number } = {}
   ): Promise<OrderListResult> {
-    const { page: p, pageSize: ps, skip } = normalizePagination({
+    const {
+      page: p,
+      pageSize: ps,
+      skip,
+    } = normalizePagination({
       page,
       pageSize,
     });
@@ -175,7 +174,7 @@ export class OrderRepository {
           where: { userId },
           skip,
           take: ps,
-          orderBy: { createdAt: "desc" },
+          orderBy: { createdAt: 'desc' },
           include: { items: true },
         }),
         tx.order.count({ where: { userId } }),
@@ -184,10 +183,15 @@ export class OrderRepository {
     });
   }
 
-  async findAll(
-    { page, pageSize }: { page?: number; pageSize?: number } = {},
-  ): Promise<OrderListResult> {
-    const { page: p, pageSize: ps, skip } = normalizePagination({
+  async findAll({
+    page,
+    pageSize,
+  }: { page?: number; pageSize?: number } = {}): Promise<OrderListResult> {
+    const {
+      page: p,
+      pageSize: ps,
+      skip,
+    } = normalizePagination({
       page,
       pageSize,
     });
@@ -196,7 +200,7 @@ export class OrderRepository {
         tx.order.findMany({
           skip,
           take: ps,
-          orderBy: { createdAt: "desc" },
+          orderBy: { createdAt: 'desc' },
           include: { items: true },
         }),
         tx.order.count({}),
@@ -208,13 +212,11 @@ export class OrderRepository {
   async updateStatus(id: string, status: OrderStatus): Promise<Order> {
     const existing = await this.client.order.findUnique({ where: { id } });
     if (!existing) {
-      throw new NotFoundError("Order", id);
+      throw new NotFoundError('Order', id);
     }
     const allowed = VALID_TRANSITIONS[existing.status as OrderStatus];
     if (!allowed.includes(status)) {
-      throw new Error(
-        `Invalid status transition from "${existing.status}" to "${status}"`,
-      );
+      throw new Error(`Invalid status transition from "${existing.status}" to "${status}"`);
     }
     return this.client.order.update({ where: { id }, data: { status } });
   }

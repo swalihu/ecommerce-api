@@ -1,16 +1,7 @@
-import { z } from "zod";
-import {
-  productRepository,
-  type ProductRepository,
-} from "../repositories/productRepository";
-import {
-  categoryRepository,
-  type CategoryRepository,
-} from "../repositories/categoryRepository";
-import {
-  AlreadyExistsError,
-  NotFoundError,
-} from "../errors";
+import { z } from 'zod';
+import { productRepository, type ProductRepository } from '../repositories/productRepository';
+import { categoryRepository, type CategoryRepository } from '../repositories/categoryRepository';
+import { AlreadyExistsError, NotFoundError } from '../errors';
 
 export interface ProductFilter {
   categoryId?: string;
@@ -52,12 +43,12 @@ export type ProductUpdateInput = {
 };
 
 const createSchema = z.object({
-  name: z.string().min(1, "Name is required").max(200),
+  name: z.string().min(1, 'Name is required').max(200),
   description: z.string().nullable().optional(),
-  price: z.number().nonnegative("Price must be non-negative"),
-  sku: z.string().min(1, "SKU is required"),
-  stockQuantity: z.number().int().nonnegative("Stock quantity must be non-negative"),
-  categoryId: z.string().min(1, "Category is required"),
+  price: z.number().nonnegative('Price must be non-negative'),
+  sku: z.string().min(1, 'SKU is required'),
+  stockQuantity: z.number().int().nonnegative('Stock quantity must be non-negative'),
+  categoryId: z.string().min(1, 'Category is required'),
 });
 
 const updateSchema = z.object({
@@ -72,7 +63,7 @@ const updateSchema = z.object({
 export class ProductService {
   constructor(
     private readonly products: ProductRepository = productRepository,
-    private readonly categories: CategoryRepository = categoryRepository,
+    private readonly categories: CategoryRepository = categoryRepository
   ) {}
 
   async create(input: ProductCreateInput) {
@@ -80,12 +71,12 @@ export class ProductService {
 
     const existing = await this.products.findBySku(parsed.sku);
     if (existing) {
-      throw new AlreadyExistsError("Product", "sku", parsed.sku);
+      throw new AlreadyExistsError('Product', 'sku', parsed.sku);
     }
 
     const category = await this.categories.findById(parsed.categoryId);
     if (!category) {
-      throw new NotFoundError("Category", parsed.categoryId);
+      throw new NotFoundError('Category', parsed.categoryId);
     }
 
     return this.products.create({
@@ -103,7 +94,7 @@ export class ProductService {
   }
 
   async list(
-    filter: ProductFilter & { page?: number; pageSize?: number },
+    filter: ProductFilter & { page?: number; pageSize?: number }
   ): Promise<ProductListResult> {
     const result = await this.products.list(filter);
     return {
@@ -129,20 +120,20 @@ export class ProductService {
 
     const existing = await this.products.findById(id);
     if (!existing) {
-      throw new NotFoundError("Product", id);
+      throw new NotFoundError('Product', id);
     }
 
     if (parsed.sku !== undefined && parsed.sku !== existing.sku) {
       const conflict = await this.products.findBySku(parsed.sku);
       if (conflict) {
-        throw new AlreadyExistsError("Product", "sku", parsed.sku);
+        throw new AlreadyExistsError('Product', 'sku', parsed.sku);
       }
     }
 
     if (parsed.categoryId !== undefined) {
       const category = await this.categories.findById(parsed.categoryId);
       if (!category) {
-        throw new NotFoundError("Category", parsed.categoryId);
+        throw new NotFoundError('Category', parsed.categoryId);
       }
     }
 
@@ -152,7 +143,7 @@ export class ProductService {
   async delete(id: string) {
     const existing = await this.products.findById(id);
     if (!existing) {
-      throw new NotFoundError("Product", id);
+      throw new NotFoundError('Product', id);
     }
     return this.products.delete(id);
   }

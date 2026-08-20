@@ -1,4 +1,4 @@
-import rateLimit from "express-rate-limit";
+import rateLimit from 'express-rate-limit';
 
 /**
  * Rate limiters configured per risk profile.
@@ -16,9 +16,9 @@ export const apiLimiter = rateLimit({
   standardHeaders: true, // send RateLimit-* headers
   legacyHeaders: false, // disable X-RateLimit-* headers
   message: {
-    status: "error",
+    status: 'error',
     statusCode: 429,
-    message: "Too many requests, please try again later.",
+    message: 'Too many requests, please try again later.',
   },
 });
 
@@ -28,8 +28,8 @@ export const authLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: {
-    status: "error",
+    status: 'error',
     statusCode: 429,
-    message: "Too many authentication attempts, please try again later.",
+    message: 'Too many authentication attempts, please try again later.',
   },
 });

@@ -1,6 +1,6 @@
-import { Request, Response, NextFunction } from "express";
-import { logger } from "../config/logger";
-import { AppError } from "../errors";
+import type { Request, Response, NextFunction } from 'express';
+import { logger } from '../config/logger';
+import { AppError } from '../errors';
 
 export { AppError };
 export function asyncHandler(
@@ -13,7 +13,7 @@ export function asyncHandler(
 
 /** Middleware: produce a 404 for any request that matches no route. */
 export function notFound(_req: Request, _res: Response, next: NextFunction) {
-  next(new AppError("Not found", 404));
+  next(new AppError('Not found', 404));
 }
 
 /**
@@ -31,24 +31,24 @@ export function errorHandler(
   _next: NextFunction
 ) {
   let statusCode = 500;
-  let message = "Internal server error";
+  let message = 'Internal server error';
 
   if (err instanceof AppError) {
     statusCode = err.statusCode;
     message = err.message;
   } else {
-    logger.error({ err }, "unexpected error");
-    if (process.env.NODE_ENV !== "production") {
+    logger.error({ err }, 'unexpected error');
+    if (process.env.NODE_ENV !== 'production') {
       message = err.message;
     }
   }
 
   const body: Record<string, unknown> = {
-    status: "error",
+    status: 'error',
     statusCode,
     message,
   };
-  if (process.env.NODE_ENV !== "production") {
+  if (process.env.NODE_ENV !== 'production') {
     body.stack = err.stack;
   }
 

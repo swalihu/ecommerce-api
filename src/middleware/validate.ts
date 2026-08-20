@@ -1,7 +1,7 @@
-import { NextFunction, Request, Response } from "express";
-import { ZodIssue, ZodSchema } from "zod";
+import type { NextFunction, Request, Response } from 'express';
+import type { ZodIssue, ZodSchema } from 'zod';
 
-declare module "express-serve-static-core" {
+declare module 'express-serve-static-core' {
   interface Request {
     validated?: {
       body?: unknown;
@@ -17,7 +17,7 @@ export interface ValidationErrorItem {
 }
 
 export interface ValidationErrorBody {
-  status: "error";
+  status: 'error';
   statusCode: number;
   message: string;
   errors: ValidationErrorItem[];
@@ -29,19 +29,19 @@ export interface ValidationErrorBody {
  * and the handler is called. On failure, a 400 response is returned with
  * field-level error details; no internal implementation details are exposed.
  */
-export function validate(schema: ZodSchema, target: "body" | "query" | "params" = "body") {
+export function validate(schema: ZodSchema, target: 'body' | 'query' | 'params' = 'body') {
   return (_req: Request, res: Response, next: NextFunction) => {
     const result = schema.safeParse((_req as unknown as Record<string, unknown>)[target]);
 
     if (!result.success) {
       const errors: ValidationErrorItem[] = result.error.issues.map((issue: ZodIssue) => ({
-        field: issue.path.length ? issue.path.join(".") : "",
+        field: issue.path.length ? issue.path.join('.') : '',
         message: issue.message,
       }));
       const body: ValidationErrorBody = {
-        status: "error",
+        status: 'error',
         statusCode: 400,
-        message: "Validation failed",
+        message: 'Validation failed',
         errors,
       };
       return res.status(400).json(body);

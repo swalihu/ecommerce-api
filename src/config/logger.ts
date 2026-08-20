@@ -1,9 +1,10 @@
-import pino, { DestinationStream, Logger, LoggerOptions } from "pino";
+import type { DestinationStream, Logger, LoggerOptions } from 'pino';
+import pino from 'pino';
 
-type LogLevel = "fatal" | "error" | "warn" | "info" | "debug" | "trace";
+type LogLevel = 'fatal' | 'error' | 'warn' | 'info' | 'debug' | 'trace';
 
-const isDevelopment = process.env.NODE_ENV === "development";
-const defaultLevel: LogLevel = isDevelopment ? "debug" : "info";
+const isDevelopment = process.env.NODE_ENV === 'development';
+const defaultLevel: LogLevel = isDevelopment ? 'debug' : 'info';
 
 /**
  * Create a structured (JSON) logger.
@@ -15,14 +16,16 @@ const defaultLevel: LogLevel = isDevelopment ? "debug" : "info";
  * - In development, output is pretty-printed via `pino-pretty`; otherwise JSON
  *   is written to the destination stream (default stdout).
  */
-export function createLogger(opts: {
-  level?: LogLevel;
-  stream?: DestinationStream;
-} = {}): Logger {
+export function createLogger(
+  opts: {
+    level?: LogLevel;
+    stream?: DestinationStream;
+  } = {}
+): Logger {
   const { level, stream } = opts;
   const options: LoggerOptions = {
     level: level ?? defaultLevel,
-    redact: ["password", "authorization", "token", "headers.authorization"],
+    redact: ['password', 'authorization', 'token', 'headers.authorization'],
   };
 
   if (stream) {
@@ -30,7 +33,7 @@ export function createLogger(opts: {
   }
   if (isDevelopment) {
     const transport = pino.transport({
-      target: "pino-pretty",
+      target: 'pino-pretty',
       options: { colorize: true },
     });
     return pino(options, transport);

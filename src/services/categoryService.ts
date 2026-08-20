@@ -1,16 +1,10 @@
-import { z } from "zod";
-import {
-  categoryRepository,
-  type CategoryRepository,
-} from "../repositories/categoryRepository";
-import {
-  productRepository,
-  type ProductRepository,
-} from "../repositories/productRepository";
-import { AlreadyExistsError, NotFoundError } from "../errors";
+import { z } from 'zod';
+import { categoryRepository, type CategoryRepository } from '../repositories/categoryRepository';
+import { productRepository, type ProductRepository } from '../repositories/productRepository';
+import { AlreadyExistsError, NotFoundError } from '../errors';
 
 const categorySchema = z.object({
-  name: z.string().min(1, "Name is required").max(100),
+  name: z.string().min(1, 'Name is required').max(100),
 });
 
 export type CategoryCreateInput = z.infer<typeof categorySchema>;
@@ -26,7 +20,7 @@ export interface CategoryListItem {
 export class CategoryService {
   constructor(
     private readonly categories: CategoryRepository = categoryRepository,
-    private readonly products: ProductRepository = productRepository,
+    private readonly products: ProductRepository = productRepository
   ) {}
 
   async list(): Promise<CategoryListItem[]> {
@@ -42,7 +36,7 @@ export class CategoryService {
 
     const existing = await this.categories.findByName(parsed.name);
     if (existing) {
-      throw new AlreadyExistsError("Category", "name", parsed.name);
+      throw new AlreadyExistsError('Category', 'name', parsed.name);
     }
 
     return this.categories.create({ name: parsed.name });
@@ -53,13 +47,13 @@ export class CategoryService {
 
     const existing = await this.categories.findById(id);
     if (!existing) {
-      throw new NotFoundError("Category", id);
+      throw new NotFoundError('Category', id);
     }
 
     if (parsed.name !== existing.name) {
       const conflict = await this.categories.findByName(parsed.name);
       if (conflict) {
-        throw new AlreadyExistsError("Category", "name", parsed.name);
+        throw new AlreadyExistsError('Category', 'name', parsed.name);
       }
     }
 
@@ -69,7 +63,7 @@ export class CategoryService {
   async delete(id: string) {
     const existing = await this.categories.findById(id);
     if (!existing) {
-      throw new NotFoundError("Category", id);
+      throw new NotFoundError('Category', id);
     }
 
     // A category with associated products cannot be deleted (protects
@@ -81,7 +75,7 @@ export class CategoryService {
     });
     if (products.total > 0) {
       throw new Error(
-        `Cannot delete category "${existing.name}" because it has associated products`,
+        `Cannot delete category "${existing.name}" because it has associated products`
       );
     }
 

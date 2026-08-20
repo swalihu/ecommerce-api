@@ -1,27 +1,25 @@
-import { Request, Response } from "express";
-import { z } from "zod";
-import { validate } from "../middleware/validate";
-import { authService } from "../auth/authService";
-import { asyncHandler } from "../middleware/errorHandler";
+import type { Request, Response } from 'express';
+import { z } from 'zod';
+import { validate } from '../middleware/validate';
+import { authService } from '../auth/authService';
+import { asyncHandler } from '../middleware/errorHandler';
 
 const registerSchema = z.object({
-  email: z.string().email("Invalid email address"),
-  password: z
-    .string()
-    .min(8, "Password must be at least 8 characters"),
+  email: z.string().email('Invalid email address'),
+  password: z.string().min(8, 'Password must be at least 8 characters'),
   name: z.string().min(1).max(200).optional(),
 });
 
 const loginSchema = z.object({
-  email: z.string().email("Invalid email address"),
-  password: z.string().min(1, "Password is required"),
+  email: z.string().email('Invalid email address'),
+  password: z.string().min(1, 'Password is required'),
 });
 
 type RegisterBody = z.infer<typeof registerSchema>;
 type LoginBody = z.infer<typeof loginSchema>;
 
-export const registerValidation = validate(registerSchema, "body");
-export const loginValidation = validate(loginSchema, "body");
+export const registerValidation = validate(registerSchema, 'body');
+export const loginValidation = validate(loginSchema, 'body');
 
 export const register = asyncHandler(async (req: Request, res: Response) => {
   const body = (req.validated?.body as RegisterBody) ?? {};
@@ -32,7 +30,7 @@ export const register = asyncHandler(async (req: Request, res: Response) => {
   });
 
   res.status(201).json({
-    status: "success",
+    status: 'success',
     statusCode: 201,
     data: {
       user: result.user,
@@ -50,7 +48,7 @@ export const login = asyncHandler(async (req: Request, res: Response) => {
   });
 
   res.json({
-    status: "success",
+    status: 'success',
     statusCode: 200,
     data: {
       user: result.user,

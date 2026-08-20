@@ -1,6 +1,6 @@
-import { loadEnv } from "./config/env";
-import { logger } from "./config/logger";
-import { createApp } from "./app";
+import { loadEnv } from './config/env';
+import { logger } from './config/logger';
+import { createApp } from './app';
 
 /**
  * Start the HTTP server.
@@ -15,7 +15,7 @@ function start(): void {
   try {
     config = loadEnv();
   } catch (error) {
-    logger.error({ error: String(error) }, "failed to validate configuration");
+    logger.error({ error: String(error) }, 'failed to validate configuration');
     process.exit(1);
     return;
   }
@@ -24,20 +24,20 @@ function start(): void {
   const port = config.PORT;
 
   const server = app.listen(port, () => {
-    logger.info({ port, env: config.NODE_ENV }, "ecommerce-api server started");
+    logger.info({ port, env: config.NODE_ENV }, 'ecommerce-api server started');
   });
 
-  server.on("error", (error: NodeJS.ErrnoException) => {
-    if (error.code === "EADDRINUSE") {
-      logger.error({ port, error: error.message }, "port already in use");
+  server.on('error', (error: NodeJS.ErrnoException) => {
+    if (error.code === 'EADDRINUSE') {
+      logger.error({ port, error: error.message }, 'port already in use');
     } else {
-      logger.error({ error }, "server failed to start");
+      logger.error({ error }, 'server failed to start');
     }
     process.exit(1);
   });
 
-  process.on("unhandledRejection", (reason: unknown) => {
-    logger.error({ reason }, "unhandled rejection");
+  process.on('unhandledRejection', (reason: unknown) => {
+    logger.error({ reason }, 'unhandled rejection');
     process.exit(1);
   });
 }

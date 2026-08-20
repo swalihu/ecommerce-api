@@ -1,7 +1,7 @@
-import { PrismaClient, CartItem, Product } from "@prisma/client";
-import { prisma } from "../lib/prisma";
-import { NotFoundError } from "../errors";
-import { isUniqueConstraint } from "./helpers";
+import type { PrismaClient, CartItem, Product } from '@prisma/client';
+import { prisma } from '../lib/prisma';
+import { NotFoundError } from '../errors';
+import { isUniqueConstraint } from './helpers';
 
 export class CartRepository {
   constructor(private readonly client: PrismaClient = prisma) {}
@@ -14,7 +14,7 @@ export class CartRepository {
     return this.client.cartItem.findMany({
       where: { userId },
       include: { product: true },
-      orderBy: { updatedAt: "desc" },
+      orderBy: { updatedAt: 'desc' },
     });
   }
 
@@ -39,25 +39,24 @@ export class CartRepository {
         const latest = await this.client.cartItem.findFirst({
           where: this.userProductWhere(data.userId, data.productId),
         });
+        if (!latest) {
+          throw new Error('Cart item not found after conflict');
+        }
         return this.client.cartItem.update({
-          where: { id: latest!.id },
-          data: { quantity: (latest?.quantity ?? 0) + data.quantity },
+          where: { id: latest.id },
+          data: { quantity: latest.quantity + data.quantity },
         });
       }
       throw error;
     }
   }
 
-  async updateQuantity(
-    userId: string,
-    productId: string,
-    quantity: number,
-  ): Promise<CartItem> {
+  async updateQuantity(userId: string, productId: string, quantity: number): Promise<CartItem> {
     const existing = await this.client.cartItem.findFirst({
       where: this.userProductWhere(userId, productId),
     });
     if (!existing) {
-      throw new NotFoundError("Cart item", `${userId}:${productId}`);
+      throw new NotFoundError('Cart item', `${userId}:${productId}`);
     }
     return this.client.cartItem.update({
       where: { id: existing.id },
@@ -70,7 +69,7 @@ export class CartRepository {
       where: this.userProductWhere(userId, productId),
     });
     if (!existing) {
-      throw new NotFoundError("Cart item", `${userId}:${productId}`);
+      throw new NotFoundError('Cart item', `${userId}:${productId}`);
     }
     return this.client.cartItem.delete({ where: { id: existing.id } });
   }

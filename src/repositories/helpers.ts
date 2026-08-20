@@ -1,4 +1,4 @@
-import { Prisma } from "@prisma/client";
+import type { Prisma } from '@prisma/client';
 
 export interface PaginationParams {
   page?: number;
@@ -14,7 +14,7 @@ export function normalizePagination(params: PaginationParams) {
   const page = Math.max(1, Number(params.page ?? DEFAULT_PAGE));
   const pageSize = Math.min(
     MAX_PAGE_SIZE,
-    Math.max(1, Number(params.pageSize ?? DEFAULT_PAGE_SIZE)),
+    Math.max(1, Number(params.pageSize ?? DEFAULT_PAGE_SIZE))
   );
   return { page, pageSize, skip: (page - 1) * pageSize };
 }
@@ -22,7 +22,6 @@ export function normalizePagination(params: PaginationParams) {
 /** Detect Prisma unique-constraint violations (P2002). */
 export function isUniqueConstraint(error: unknown): boolean {
   return (
-    error instanceof Object &&
-    (error as Prisma.PrismaClientKnownRequestError).code === "P2002"
+    error instanceof Object && (error as Prisma.PrismaClientKnownRequestError).code === 'P2002'
   );
 }

@@ -1,14 +1,14 @@
-import { PrismaClient, Category } from "@prisma/client";
-import { prisma } from "../lib/prisma";
-import { AlreadyExistsError, NotFoundError } from "../errors";
-import { isUniqueConstraint } from "./helpers";
+import type { PrismaClient, Category } from '@prisma/client';
+import { prisma } from '../lib/prisma';
+import { AlreadyExistsError, NotFoundError } from '../errors';
+import { isUniqueConstraint } from './helpers';
 
 export class CategoryRepository {
   constructor(private readonly client: PrismaClient = prisma) {}
 
   async list(): Promise<Category[]> {
     return this.client.category.findMany({
-      orderBy: { name: "asc" },
+      orderBy: { name: 'asc' },
     });
   }
 
@@ -20,7 +20,7 @@ export class CategoryRepository {
       });
     } catch (error) {
       if (isUniqueConstraint(error)) {
-        throw new AlreadyExistsError("Category", "name", data.name);
+        throw new AlreadyExistsError('Category', 'name', data.name);
       }
       throw error;
     }
@@ -37,7 +37,7 @@ export class CategoryRepository {
   async update(id: string, data: { name: string }): Promise<Category> {
     const existing = await this.client.category.findUnique({ where: { id } });
     if (!existing) {
-      throw new NotFoundError("Category", id);
+      throw new NotFoundError('Category', id);
     }
     try {
       return await this.client.category.update({
@@ -46,7 +46,7 @@ export class CategoryRepository {
       });
     } catch (error) {
       if (isUniqueConstraint(error)) {
-        throw new AlreadyExistsError("Category", "name", data.name);
+        throw new AlreadyExistsError('Category', 'name', data.name);
       }
       throw error;
     }
@@ -58,11 +58,11 @@ export class CategoryRepository {
       include: { products: { take: 1 } },
     });
     if (!existing) {
-      throw new NotFoundError("Category", id);
+      throw new NotFoundError('Category', id);
     }
     if (existing.products.length > 0) {
       throw new Error(
-        `Cannot delete category "${existing.name}" because it has associated products`,
+        `Cannot delete category "${existing.name}" because it has associated products`
       );
     }
     return this.client.category.delete({ where: { id } });

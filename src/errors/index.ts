@@ -19,7 +19,7 @@ export class AppError extends Error {
 
 export class NotFoundError extends AppError {
   constructor(resource: string, identifier?: string | number) {
-    super(`${resource} not found${identifier !== undefined ? ` (id: ${identifier})` : ""}`, 404);
+    super(`${resource} not found${identifier !== undefined ? ` (id: ${identifier})` : ''}`, 404);
   }
 }
 

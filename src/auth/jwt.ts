@@ -1,6 +1,7 @@
-import jwt, { SignOptions, VerifyOptions } from "jsonwebtoken";
-import { loadEnv, type EnvConfig } from "../config/env";
-import { logger } from "../config/logger";
+import type { SignOptions, VerifyOptions } from 'jsonwebtoken';
+import jwt from 'jsonwebtoken';
+import { loadEnv, type EnvConfig } from '../config/env';
+import { logger } from '../config/logger';
 
 /** Claims carried in every access token. */
 export interface TokenClaims {
@@ -38,9 +39,9 @@ export class JwtService {
    */
   sign(claims: TokenClaims): string {
     const options: SignOptions = {
-      expiresIn: this.expiresIn as SignOptions["expiresIn"],
-      issuer: "ecommerce-api",
-      audience: "ecommerce-api",
+      expiresIn: this.expiresIn as SignOptions['expiresIn'],
+      issuer: 'ecommerce-api',
+      audience: 'ecommerce-api',
     };
     return jwt.sign(claims, this.secret, options);
   }
@@ -55,13 +56,13 @@ export class JwtService {
     let payload: jwt.JwtPayload & TokenClaims;
     try {
       const options: VerifyOptions = {
-        issuer: "ecommerce-api",
-        audience: "ecommerce-api",
+        issuer: 'ecommerce-api',
+        audience: 'ecommerce-api',
       };
       payload = jwt.verify(token, this.secret, options) as jwt.JwtPayload & TokenClaims;
     } catch (error) {
-      logger.warn({ error: (error as Error).message }, "token verification failed");
-      throw new Error("Invalid or expired token");
+      logger.warn({ error: (error as Error).message }, 'token verification failed');
+      throw new Error('Invalid or expired token');
     }
     return { sub: payload.sub, role: payload.role };
   }
@@ -69,10 +70,10 @@ export class JwtService {
   /** Decode a token without verification (for debugging only). */
   decodeUnverified(token: string): TokenClaims | null {
     const payload = jwt.decode(token) as jwt.JwtPayload | null;
-    if (!payload || typeof payload === "string") {
+    if (!payload || typeof payload === 'string') {
       return null;
     }
-    return { sub: payload.sub ?? "", role: payload.role ?? "" };
+    return { sub: payload.sub ?? '', role: payload.role ?? '' };
   }
 }
 

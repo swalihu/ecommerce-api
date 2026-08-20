@@ -1,8 +1,4 @@
-import { OrderItem } from "@prisma/client";
-import {
-  type OrderRepository,
-  type OrderListResult,
-} from "../repositories/orderRepository";
+import { type OrderRepository, type OrderListResult } from '../repositories/orderRepository';
 
 export interface PlacedOrder {
   id: string;
@@ -69,7 +65,7 @@ export class OrderService {
    */
   async listOrders(
     userId: string,
-    { page, pageSize }: { page?: number; pageSize?: number },
+    { page, pageSize }: { page?: number; pageSize?: number }
   ): Promise<OrderListResult> {
     return this.orderRepository.findByUser(userId, { page, pageSize });
   }

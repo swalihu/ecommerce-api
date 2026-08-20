@@ -1,12 +1,6 @@
-import {
-  cartRepository,
-  type CartRepository,
-} from "../repositories/cartRepository";
-import {
-  productRepository,
-  type ProductRepository,
-} from "../repositories/productRepository";
-import { NotFoundError } from "../errors";
+import { cartRepository, type CartRepository } from '../repositories/cartRepository';
+import { productRepository, type ProductRepository } from '../repositories/productRepository';
+import { NotFoundError } from '../errors';
 
 export interface CartLine {
   productId: string;
@@ -30,7 +24,7 @@ export interface Cart {
 export class CartService {
   constructor(
     private readonly cart: CartRepository = cartRepository,
-    private readonly products: ProductRepository = productRepository,
+    private readonly products: ProductRepository = productRepository
   ) {}
 
   /**
@@ -72,29 +66,25 @@ export class CartService {
    * Re-checks that the product exists and that the requested quantity (added
    * to any already-queued quantity) does not exceed available stock.
    */
-  async add(data: {
-    userId: string;
-    productId: string;
-    quantity: number;
-  }): Promise<Cart> {
+  async add(data: { userId: string; productId: string; quantity: number }): Promise<Cart> {
     if (!Number.isInteger(data.quantity) || data.quantity < 1) {
-      throw new Error("Quantity must be a positive integer");
+      throw new Error('Quantity must be a positive integer');
     }
 
     const product = await this.products.findById(data.productId);
     if (!product) {
-      throw new NotFoundError("Product", data.productId);
+      throw new NotFoundError('Product', data.productId);
     }
 
-    const existing = await this.cart.list(data.userId).then((items) =>
-      items.find((i) => i.productId === data.productId),
-    );
+    const existing = await this.cart
+      .list(data.userId)
+      .then((items) => items.find((i) => i.productId === data.productId));
     const currentQuantity = existing ? existing.quantity : 0;
     const newQuantity = currentQuantity + data.quantity;
 
     if (newQuantity > product.stockQuantity) {
       throw new Error(
-        `Insufficient stock for product "${product.sku}": requested ${newQuantity} units total, available ${product.stockQuantity}`,
+        `Insufficient stock for product "${product.sku}": requested ${newQuantity} units total, available ${product.stockQuantity}`
       );
     }
 
@@ -118,25 +108,21 @@ export class CartService {
     quantity: number;
   }): Promise<Cart> {
     if (!Number.isInteger(data.quantity) || data.quantity < 1) {
-      throw new Error("Quantity must be a positive integer");
+      throw new Error('Quantity must be a positive integer');
     }
 
     const product = await this.products.findById(data.productId);
     if (!product) {
-      throw new NotFoundError("Product", data.productId);
+      throw new NotFoundError('Product', data.productId);
     }
 
     if (data.quantity > product.stockQuantity) {
       throw new Error(
-        `Insufficient stock for product "${product.sku}": requested ${data.quantity} units, available ${product.stockQuantity}`,
+        `Insufficient stock for product "${product.sku}": requested ${data.quantity} units, available ${product.stockQuantity}`
       );
     }
 
-    await this.cart.updateQuantity(
-      data.userId,
-      data.productId,
-      data.quantity,
-    );
+    await this.cart.updateQuantity(data.userId, data.productId, data.quantity);
 
     return this.list(data.userId);
   }

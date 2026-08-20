@@ -1,8 +1,5 @@
-import {
-  productRepository,
-  type ProductRepository,
-} from "../repositories/productRepository";
-import { NotFoundError } from "../errors";
+import { productRepository, type ProductRepository } from '../repositories/productRepository';
+import { NotFoundError } from '../errors';
 
 export interface StockAdjustment {
   productId: string;
@@ -23,17 +20,15 @@ export class InventoryService {
    */
   async adjustStock(productId: string, delta: number) {
     if (!Number.isFinite(delta) || delta === 0) {
-      throw new Error("Delta must be a non-zero number");
+      throw new Error('Delta must be a non-zero number');
     }
 
     const product = await this.products.findById(productId);
     if (!product) {
-      throw new NotFoundError("Product", productId);
+      throw new NotFoundError('Product', productId);
     }
 
-    const result = await this.products.$queryRawUnsafe<
-      Array<{ stock_quantity: number }>
-    >(
+    const result = await this.products.$queryRawUnsafe<Array<{ stock_quantity: number }>>(
       `UPDATE "products"
        SET "stock_quantity" = "stock_quantity" + $1,
            "updated_at" = CURRENT_TIMESTAMP
@@ -41,12 +36,12 @@ export class InventoryService {
          AND ("stock_quantity" + $1) >= 0
        RETURNING "stock_quantity"`,
       delta,
-      productId,
+      productId
     );
 
     if (result.length === 0) {
       throw new Error(
-        `Insufficient stock for product "${product.sku}": requested ${-delta} units, available ${product.stockQuantity}`,
+        `Insufficient stock for product "${product.sku}": requested ${-delta} units, available ${product.stockQuantity}`
       );
     }
 
@@ -59,12 +54,12 @@ export class InventoryService {
    */
   async setStock(productId: string, quantity: number) {
     if (!Number.isInteger(quantity) || quantity < 0) {
-      throw new Error("Quantity must be a non-negative integer");
+      throw new Error('Quantity must be a non-negative integer');
     }
 
     const product = await this.products.findById(productId);
     if (!product) {
-      throw new NotFoundError("Product", productId);
+      throw new NotFoundError('Product', productId);
     }
 
     return this.products.update(productId, { stockQuantity: quantity });

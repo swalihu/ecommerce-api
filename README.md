@@ -115,9 +115,3 @@ docs/
   database-schema.md - Database design
   adr/             - Architecture decision records
 ```
-
-## Project status
-
-See `PROJECT-STATUS.md` for the current task board, recent commits, and blockers.
-
-> `PROJECT-STATUS.md`, `tasks/`, `AGENT-INSTRUCTIONS.md`, and `.opencode/` are agent working records and are not part of the shipped project.
